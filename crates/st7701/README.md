@@ -18,7 +18,8 @@ peripherals can't natively frame.
   in the C/C++ reference drivers (Espressif's `ESP32_Display_Panel`,
   LVGL, etc.).
 - Canonical sequences as on-by-default cargo features
-  ([`sequences::WAVESHARE_2_8C`] today; others welcome via PR).
+  ([`sequences::WAVESHARE_2_8C`] and [`sequences::SENSECAP_INDICATOR`]
+  today; others welcome via PR).
 - HAL-agnostic — works on esp-hal, embassy-stm32, rp-hal, anywhere
   `embedded-hal 1.0` does.
 
@@ -50,7 +51,8 @@ obtain pins that implement `OutputPin`.
 
 All four pins must share the same `OutputPin::Error` type. If you're
 mixing pin backends with different error types, wrap the odd one out
-in a small newtype that maps its error.
+in [`UnwrapPin`] to turn its error into `Infallible` (panicking on
+failure), or in a small newtype that maps its error.
 
 ## Example
 
@@ -73,9 +75,10 @@ workspace.
 
 ## Features
 
-| Feature        | Default | What it does                                  |
-|----------------|:-------:|-----------------------------------------------|
-| `waveshare-2-8c` | yes  | Bundles the Waveshare 2.8C init sequence.     |
+| Feature            | Default | What it does                                           |
+|--------------------|:-------:|--------------------------------------------------------|
+| `waveshare-2-8c`   | yes     | Bundles the Waveshare 2.8C init sequence.              |
+| `sensecap-indicator` | yes   | Bundles the Seeed Studio SenseCAP Indicator init sequence. |
 
 ## License
 

@@ -45,7 +45,7 @@ imu = ["dep:ph-qmi8658"]
 _example-runtime = []
 
 [dependencies]
-st7701              = { version = "1.0", path = "../st7701" }
+st7701              = { version = "1.1", path = "../st7701" }
 gt911               = { version = "0.3", default-features = false }
 port-expander       = "0.6"
 embedded-hal        = { workspace = true }
