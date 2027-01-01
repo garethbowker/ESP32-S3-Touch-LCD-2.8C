@@ -105,9 +105,7 @@ pub use rtc::Rtc;
 pub use imu::Imu;
 
 use core::cell::RefCell;
-use core::convert::Infallible;
 
-use embedded_hal::digital::{ErrorType, OutputPin};
 use embedded_hal_bus::i2c::RefCellDevice;
 
 use embassy_sync::mutex::Mutex;
@@ -456,8 +454,8 @@ pub fn init(r: Resources<'static>) -> Result<Board, Error> {
         let mut st = st7701::St7701::new(
             sck,
             mosi,
-            UnwrapPin::new(st7701_cs, "ST7701 CS (PCA9554 io2)"),
-            UnwrapPin::new(lcd_rst, "ST7701 RST (PCA9554 io0)"),
+            st7701::UnwrapPin::new(st7701_cs, "ST7701 CS (PCA9554 io2)"),
+            st7701::UnwrapPin::new(lcd_rst, "ST7701 RST (PCA9554 io0)"),
             delay,
         );
         st.init(st7701::sequences::WAVESHARE_2_8C).map_err(|_| Error::St7701)?;
@@ -626,49 +624,4 @@ pub fn init(r: Resources<'static>) -> Result<Board, Error> {
             d0:  r.sd_d0,
         },
     })
-}
-
-// ---------------------------------------------------------------------------
-// Pin error unwrap adapter
-// ---------------------------------------------------------------------------
-
-/// Wrap an [`OutputPin`] whose `Error` is fallible into one whose
-/// `Error` is [`Infallible`], panicking with `ctx` if the underlying
-/// pin ever errors. Used during one-shot setup paths where any pin
-/// failure is unrecoverable anyway.
-struct UnwrapPin<P> {
-    pin: P,
-    ctx: &'static str,
-}
-
-impl<P> UnwrapPin<P> {
-    fn new(pin: P, ctx: &'static str) -> Self {
-        Self { pin, ctx }
-    }
-}
-
-impl<P: OutputPin> ErrorType for UnwrapPin<P>
-where
-    P::Error: core::fmt::Debug,
-{
-    type Error = Infallible;
-}
-
-impl<P: OutputPin> OutputPin for UnwrapPin<P>
-where
-    P::Error: core::fmt::Debug,
-{
-    fn set_low(&mut self) -> Result<(), Infallible> {
-        self.pin
-            .set_low()
-            .unwrap_or_else(|e| panic!("{}: set_low failed: {e:?}", self.ctx));
-        Ok(())
-    }
-
-    fn set_high(&mut self) -> Result<(), Infallible> {
-        self.pin
-            .set_high()
-            .unwrap_or_else(|e| panic!("{}: set_high failed: {e:?}", self.ctx));
-        Ok(())
-    }
 }

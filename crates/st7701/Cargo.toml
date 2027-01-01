@@ -4,7 +4,7 @@ description = "no_std driver for the Sitronix ST7701 / ST7701S RGB-DPI panel con
 categories  = ["embedded", "no-std", "hardware-support"]
 keywords    = ["embedded-hal", "lcd", "st7701", "display", "no-std"]
 readme      = "README.md"
-version                = "1.0.1"  # decoupled from workspace; the panel-init crate hasn't changed
+version                = "1.1.0"  # decoupled from workspace
 edition.workspace      = true
 authors.workspace      = true
 license.workspace      = true
@@ -14,12 +14,15 @@ repository.workspace   = true
 embedded-hal = { workspace = true }
 
 [features]
-default = ["waveshare-2-8c"]
+default = ["waveshare-2-8c", "sensecap-indicator"]
 ## Bundle the canonical init sequence for the Waveshare ESP32-S3-Touch-LCD-2.8C.
 ## Enabled by default. Disable if you only need the bare init machinery and
 ## supply your own panel's sequence — keeps a couple of hundred bytes of
 ## .rodata out of binaries that don't need it.
 waveshare-2-8c = []
+## Bundle the canonical init sequence for the Seeed Studio SenseCAP Indicator.
+## Enabled by default.
+sensecap-indicator = []
 
 [package.metadata.docs.rs]
 all-features = true

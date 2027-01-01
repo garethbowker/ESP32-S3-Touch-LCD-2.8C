@@ -45,8 +45,10 @@
 //! All four pins must share the same [`OutputPin::Error`] type, since
 //! the driver folds any pin failure into [`Error::Pin`]. If you're
 //! mixing pin backends with different error types (e.g. local SoC GPIOs
-//! for SCK/SDA, an expander pin for CS), wrap the odd one out in a
-//! small newtype that maps its error into a common type.
+//! for SCK/SDA, an expander pin for CS), wrap the odd one out in
+//! [`UnwrapPin`] to turn its error into [`Infallible`] (panicking on
+//! failure), or in a small newtype that maps its error into a common
+//! type if you want to handle errors instead.
 //!
 //! ## Example
 //!
@@ -63,10 +65,12 @@
 #![cfg_attr(not(test), no_std)]
 #![deny(missing_docs)]
 
-use embedded_hal::delay::DelayNs;
-use embedded_hal::digital::OutputPin;
+use core::convert::Infallible;
 
-#[cfg(feature = "waveshare-2-8c")]
+use embedded_hal::delay::DelayNs;
+use embedded_hal::digital::{ErrorType, OutputPin};
+
+#[cfg(any(feature = "waveshare-2-8c", feature = "sensecap-indicator"))]
 pub mod sequences;
 
 /// One entry in an ST7701 init sequence: a controller command byte,
@@ -223,6 +227,57 @@ where
         self.delay.delay_us(1);
         self.sck.set_low()?;
         self.delay.delay_us(1);
+        Ok(())
+    }
+}
+
+/// Wrap an [`OutputPin`] whose `Error` is fallible into one whose
+/// `Error` is [`Infallible`], panicking with `ctx` if the underlying
+/// pin ever errors.
+///
+/// Useful when mixing local SoC GPIOs (`Error = Infallible`) with
+/// pins behind an I²C I/O expander during one-shot init where any pin
+/// failure is unrecoverable.
+#[derive(Debug)]
+pub struct UnwrapPin<P> {
+    pin: P,
+    ctx: &'static str,
+}
+
+impl<P> UnwrapPin<P> {
+    /// Wrap `pin`, using `ctx` in the panic message if a write fails.
+    pub fn new(pin: P, ctx: &'static str) -> Self {
+        Self { pin, ctx }
+    }
+
+    /// Unwrap and return the underlying pin (e.g. after [`St7701::release`]).
+    pub fn into_inner(self) -> P {
+        self.pin
+    }
+}
+
+impl<P: OutputPin> ErrorType for UnwrapPin<P>
+where
+    P::Error: core::fmt::Debug,
+{
+    type Error = Infallible;
+}
+
+impl<P: OutputPin> OutputPin for UnwrapPin<P>
+where
+    P::Error: core::fmt::Debug,
+{
+    fn set_low(&mut self) -> Result<(), Infallible> {
+        self.pin
+            .set_low()
+            .unwrap_or_else(|e| panic!("{}: set_low failed: {e:?}", self.ctx));
+        Ok(())
+    }
+
+    fn set_high(&mut self) -> Result<(), Infallible> {
+        self.pin
+            .set_high()
+            .unwrap_or_else(|e| panic!("{}: set_high failed: {e:?}", self.ctx));
         Ok(())
     }
 }
